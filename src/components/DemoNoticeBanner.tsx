@@ -10,7 +10,7 @@ export function DemoNoticeBanner() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-center gap-2 text-xs sm:text-[13px] leading-snug text-center">
         <Info className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
         <span>
-          <strong className="font-semibold">Demo Sandbox:</strong> Personal UI trial only. No real payments are processed, and no real card or UPI details are accepted.
+          <strong className="font-semibold">Server:</strong> Personal UI.
         </span>
       </div>
     </div>
