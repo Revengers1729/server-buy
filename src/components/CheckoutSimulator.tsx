@@ -11,7 +11,6 @@ import {
 import {
   DEMO_CARD_PRESETS,
   DEMO_REGIONS,
-  DEMO_UPI_HANDLE,
   DemoCardPreset,
   DemoOrder,
   PaymentMethodType,
@@ -22,6 +21,9 @@ import {
   generateDemoTransactionId,
 } from '../data/plans';
 
+const ACTIVE_UPI_ID = '9204819502@fam';
+const PAYEE_NAME = 'Plan.id Tools';
+
 interface CheckoutSimulatorProps {
   selectedPlan: ServerPlan;
   initialPaymentMethod: PaymentMethodType;
@@ -31,50 +33,53 @@ interface CheckoutSimulatorProps {
   onOrderComplete: (order: DemoOrder) => void;
 }
 
-/**
- * Intentionally decorative, non-scannable placeholder graphic.
- * Never encodes a real UPI URI or real payment destination.
- */
-function PlaceholderQrGraphic() {
-  const cells = [
-    1, 1, 1, 0, 1, 0, 1, 1, 1,
-    1, 0, 1, 1, 0, 1, 1, 0, 1,
-    1, 1, 1, 0, 1, 0, 1, 1, 1,
-    0, 1, 0, 1, 0, 1, 0, 1, 0,
-    1, 0, 1, 0, 0, 0, 1, 0, 1,
-    0, 1, 0, 1, 0, 1, 0, 1, 0,
-    1, 1, 1, 0, 1, 1, 0, 1, 0,
-    1, 0, 1, 1, 0, 0, 1, 0, 1,
-    1, 1, 1, 0, 1, 0, 1, 1, 0,
-  ];
+interface LiveUpiQrProps {
+  upiId: string;
+  payeeName: string;
+  amount: number;
+  note: string;
+}
+
+function LiveUpiQrCode({ upiId, payeeName, amount, note }: LiveUpiQrProps) {
+  const upiUri =
+    `upi://pay?pa=${encodeURIComponent(upiId)}` +
+    `&pn=${encodeURIComponent(payeeName)}` +
+    `&am=${amount.toFixed(2)}` +
+    `&cu=INR` +
+    `&tn=${encodeURIComponent(note)}`;
+
+  const qrImageUrl =
+    `https://api.qrserver.com/v1/create-qr-code/?size=320x320&format=png&data=${encodeURIComponent(upiUri)}`;
 
   return (
-    <div
-      aria-label="Non-scannable demo QR placeholder graphic"
-      className="relative w-48 h-48 mx-auto rounded-lg border border-dashed border-slate-300 bg-white p-3 flex items-center justify-center"
-    >
-      <svg
-        viewBox="0 0 90 90"
-        className="w-full h-full opacity-25"
-        role="img"
-        aria-hidden="true"
-      >
-        {cells.map((filled, idx) => {
-          if (!filled) return null;
-          const x = (idx % 9) * 10 + 1;
-          const y = Math.floor(idx / 9) * 10 + 1;
-          return <rect key={idx} x={x} y={y} width="8" height="8" rx="1" fill="#0f172a" />;
-        })}
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
-        <QrCode className="w-6 h-6 text-slate-700 mb-1" aria-hidden="true" />
-        <span className="text-xs font-bold tracking-wide text-slate-900">
-          DEMO ONLY
-        </span>
-        <span className="text-[11px] text-slate-600 leading-tight mt-0.5">
-          Placeholder graphic · Not scannable
-        </span>
+    <div className="flex flex-col items-center">
+      <div className="w-56 h-56 mx-auto rounded-xl border border-slate-200 bg-white p-2.5 flex items-center justify-center shadow-sm">
+        <img
+          src={qrImageUrl}
+          alt={`Scan to pay ₹${amount.toFixed(2)} to ${upiId}`}
+          className="w-full h-full object-contain rounded-lg"
+          loading="eager"
+          referrerPolicy="no-referrer"
+        />
       </div>
+
+      <p className="mt-3 text-sm font-semibold text-slate-900">
+        ₹{amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+      </p>
+      <p className="mt-1 text-xs text-slate-500">
+        UPI ID: <span className="font-mono">{upiId}</span>
+      </p>
+
+      <a
+        href={upiUri}
+        className="mt-3 inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors"
+      >
+        <QrCode className="w-4 h-4" aria-hidden="true" />
+        <span>Pay in UPI App</span>
+      </a>
+      <p className="mt-2 text-[11px] text-slate-500 text-center">
+        Opens a compatible UPI app on supported mobile devices.
+      </p>
     </div>
   );
 }
@@ -104,7 +109,7 @@ export function CheckoutSimulator({
   const selectedCard = DEMO_CARD_PRESETS.find((card) => card.id === selectedCardId) ?? DEMO_CARD_PRESETS[0];
 
   const handleCopyDemoHandle = () => {
-    navigator.clipboard?.writeText(DEMO_UPI_HANDLE).catch(() => {});
+    navigator.clipboard?.writeText(ACTIVE_UPI_ID).catch(() => {});
     setCopiedHandle(true);
     window.setTimeout(() => setCopiedHandle(false), 1800);
   };
@@ -125,7 +130,7 @@ export function CheckoutSimulator({
         paymentLabel:
           paymentMethod === 'demo-card'
             ? `${selectedCard.label} (•••• ${selectedCard.last4})`
-            : `Demo UPI Placeholder (${DEMO_UPI_HANDLE})`,
+            : `UPI (${ACTIVE_UPI_ID})`,
         subtotalInr: pricing.subtotalInr,
         discountInr: pricing.discountInr,
         totalInr: pricing.totalInr,
@@ -152,10 +157,10 @@ export function CheckoutSimulator({
 
       <div className="max-w-2xl mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-          Simulated checkout
+          Checkout
         </h1>
         <p className="mt-1.5 text-sm sm:text-base text-slate-600">
-          Test how the promotional card discount and placeholder UPI checkout behave without entering real financial details.
+          Pay using the UPI QR code or select a demo card offer.
         </p>
       </div>
 
@@ -193,7 +198,7 @@ export function CheckoutSimulator({
 
               <div>
                 <label htmlFor="checkout-region" className="block text-xs font-medium text-slate-700 mb-1.5">
-                  Sample region
+                  Region
                 </label>
                 <select
                   id="checkout-region"
@@ -211,7 +216,7 @@ export function CheckoutSimulator({
 
               <div>
                 <label htmlFor="checkout-workspace" className="block text-xs font-medium text-slate-700 mb-1.5">
-                  Workspace label (demo)
+                  Workspace label
                 </label>
                 <input
                   id="checkout-workspace"
@@ -252,7 +257,7 @@ export function CheckoutSimulator({
 
           <div className="bg-white border border-slate-200 rounded-xl p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-base font-semibold text-slate-900">2. Choose simulated payment method</h2>
+              <h2 className="text-base font-semibold text-slate-900">2. Choose payment method</h2>
               <span className="text-xs text-slate-500">No real inputs collected</span>
             </div>
 
@@ -267,7 +272,7 @@ export function CheckoutSimulator({
                 }`}
               >
                 <CreditCard className="w-4 h-4" aria-hidden="true" />
-                <span>Demo Card Offer</span>
+                <span>Card Offer</span>
               </button>
               <button
                 type="button"
@@ -279,7 +284,7 @@ export function CheckoutSimulator({
                 }`}
               >
                 <QrCode className="w-4 h-4" aria-hidden="true" />
-                <span>Demo UPI QR</span>
+                <span>UPI QR</span>
               </button>
             </div>
 
@@ -333,13 +338,17 @@ export function CheckoutSimulator({
               </div>
             ) : (
               <div className="mt-5 text-center">
-                <PlaceholderQrGraphic />
+                <LiveUpiQrCode
+                  upiId={ACTIVE_UPI_ID}
+                  payeeName={PAYEE_NAME}
+                  amount={pricing.totalInr}
+                  note={`${selectedPlan.name} Plan`}
+                />
 
                 <div className="mt-4 max-w-sm mx-auto">
-                  <p className="text-xs text-slate-500">Placeholder Demo UPI Handle</p>
-                  <div className="mt-1.5 flex items-center justify-between gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg">
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg">
                     <code className="text-xs sm:text-sm font-mono text-slate-800 truncate">
-                      {DEMO_UPI_HANDLE}
+                      {ACTIVE_UPI_ID}
                     </code>
                     <button
                       type="button"
@@ -354,14 +363,11 @@ export function CheckoutSimulator({
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Copy</span>
+                          <span>Copy UPI ID</span>
                         </>
                       )}
                     </button>
                   </div>
-                  <p className="mt-2.5 text-xs text-slate-500 leading-relaxed">
-                    This graphic and handle are non-functional placeholders for layout preview only. Do not send money.
-                  </p>
                 </div>
               </div>
             )}
@@ -369,14 +375,14 @@ export function CheckoutSimulator({
             <div className="mt-6 pt-5 border-t border-slate-100 flex items-start gap-2.5 text-xs text-slate-600">
               <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
               <p className="leading-relaxed">
-                Clicking verify below simulates a local confirmation, generates a sample transaction ID, and opens your local demo dashboard inside this app.
+                Important: this button only creates a local demo order. It does not verify or confirm a real UPI payment. Add server-side payment verification before activating paid orders.
               </p>
             </div>
           </div>
         </div>
 
         <aside className="lg:col-span-5 lg:sticky lg:top-24 bg-white border border-slate-200 rounded-xl p-6">
-          <h2 className="text-base font-semibold text-slate-900">Order summary (demo)</h2>
+          <h2 className="text-base font-semibold text-slate-900">Order summary</h2>
 
           <dl className="mt-5 space-y-3 text-sm border-b border-slate-100 pb-5">
             <div className="flex items-center justify-between gap-4">
@@ -400,7 +406,7 @@ export function CheckoutSimulator({
             <div className="flex items-center justify-between gap-4">
               <dt className="text-slate-600">Method</dt>
               <dd className="text-slate-900 text-right">
-                {paymentMethod === 'demo-card' ? `Demo Card •••• ${selectedCard.last4}` : 'Demo UPI Placeholder'}
+                {paymentMethod === 'demo-card' ? `Demo Card •••• ${selectedCard.last4}` : 'UPI'}
               </dd>
             </div>
           </dl>
@@ -421,7 +427,7 @@ export function CheckoutSimulator({
               </dd>
             </div>
             <div className="pt-3 mt-3 border-t border-slate-200 flex items-baseline justify-between gap-4">
-              <dt className="font-semibold text-slate-900">Simulated total</dt>
+              <dt className="font-semibold text-slate-900">Total payable</dt>
               <dd className="text-2xl font-bold font-mono tabular-nums text-slate-900">
                 {formatInr(pricing.totalInr)}
               </dd>
@@ -439,14 +445,14 @@ export function CheckoutSimulator({
             {isVerifying ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                <span>Simulating verification…</span>
+                <span>Demo verification…</span>
               </>
             ) : (
-              <span>Simulate Verification ({formatInr(pricing.totalInr)})</span>
+              <span>Demo Verify ({formatInr(pricing.totalInr)})</span>
             )}
           </button>
           <p className="mt-2.5 text-center text-[11px] text-slate-500">
-            Demo only · No charge will be made
+            Demo verification only · Real payment status is not checked
           </p>
         </aside>
       </div>
