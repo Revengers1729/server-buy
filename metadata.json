@@ -1,0 +1,6 @@
+{
+  "name": "KoraCloud Demo",
+  "description": "A sandbox cloud server storefront and checkout simulator for exploring hosting plans, demo promotional card discounts, placeholder UPI layouts, and an internal mock server dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
