@@ -6,6 +6,7 @@ import { PlansSection } from './components/PlansSection';
 import { CheckoutSimulator } from './components/CheckoutSimulator';
 import { OrderConfirmation } from './components/OrderConfirmation';
 import { DashboardView } from './components/DashboardView';
+import { TestingGuideView } from './components/TestingGuideView';
 import {
   DemoCardPreset,
   DemoOrder,
@@ -65,13 +66,21 @@ export default function App() {
     }
   };
 
-  const handleSelectPlan = (planId: ServerPlan['id'], usePromoCard = false) => {
+  const handleLaunchScenario = (
+    planId: ServerPlan['id'],
+    paymentMethod: PaymentMethodType,
+    cardId: DemoCardPreset['id'],
+  ) => {
     setSelectedPlanId(planId);
-    setInitialPaymentMethod('demo-card');
-    setInitialCardId(usePromoCard ? 'promo-2699' : 'standard-4242');
+    setInitialPaymentMethod(paymentMethod);
+    setInitialCardId(cardId);
     setCheckoutSessionKey((prev) => prev + 1);
     setActiveView('checkout');
     scrollToTop();
+  };
+
+  const handleSelectPlan = (planId: ServerPlan['id'], usePromoCard = false) => {
+    handleLaunchScenario(planId, 'demo-card', usePromoCard ? 'promo-2699' : 'standard-4242');
   };
 
   const handleOrderComplete = (order: DemoOrder) => {
@@ -151,6 +160,18 @@ export default function App() {
           />
         )}
 
+        {activeView === 'confirmation' && !activeOrder && (
+          <DashboardView
+            orders={orders}
+            servers={servers}
+            onToggleServerStatus={handleToggleServerStatus}
+            onRestartServer={handleRestartServer}
+            onResetDemoData={handleResetDemoData}
+            onGoToPlans={() => handleNavigate('storefront', 'plans')}
+            onViewOrder={handleViewOrder}
+          />
+        )}
+
         {activeView === 'dashboard' && (
           <DashboardView
             orders={orders}
@@ -162,14 +183,24 @@ export default function App() {
             onViewOrder={handleViewOrder}
           />
         )}
+
+        {activeView === 'guide' && (
+          <TestingGuideView
+            orderCount={orders.length}
+            serverRowCount={servers.length}
+            onBackToStorefront={() => handleNavigate('storefront', 'plans')}
+            onOpenDashboard={() => handleNavigate('dashboard')}
+            onLaunchScenario={handleLaunchScenario}
+          />
+        )}
       </main>
 
       <footer className="border-t border-slate-200 bg-white mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <p className="text-center sm:text-left">
             KoraCloud Demo — Personal trial and sandbox interface only. No real payments, card data, or UPI transfers are processed.
           </p>
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex flex-wrap items-center justify-center gap-4 shrink-0">
             <button
               type="button"
               onClick={() => handleNavigate('storefront', 'plans')}
@@ -190,6 +221,13 @@ export default function App() {
               className="hover:text-slate-900 cursor-pointer whitespace-nowrap"
             >
               Dashboard
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate('guide')}
+              className="px-3.5 py-2 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            >
+              Testing Guide &amp; Details
             </button>
           </div>
         </div>

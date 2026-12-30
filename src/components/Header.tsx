@@ -1,4 +1,4 @@
-export type AppView = 'storefront' | 'checkout' | 'confirmation' | 'dashboard';
+export type AppView = 'storefront' | 'checkout' | 'confirmation' | 'dashboard' | 'guide';
 
 interface HeaderProps {
   activeView: AppView;
